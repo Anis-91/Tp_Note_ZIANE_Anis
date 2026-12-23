@@ -1,6 +1,8 @@
 <?php
 // verrouillage.php
 
+const HASH_FACTICE = '$2y$10$tS9UNk9hez8IbNfbIetLReKeGMWZrlqTa5D9ZrCJQbkPuS4mOoisO';
+
 function est_verrouille(PDO $pdo, string $email): bool
 {
     $empreinte = hash_hmac('sha256', $email, 'sel_secret_ssi');

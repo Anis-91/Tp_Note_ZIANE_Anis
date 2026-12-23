@@ -44,7 +44,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $mail->setFrom('no-reply@univ-eiffel.fr', 'Snake Online - UGE');
                 $mail->addAddress($email);
 
-                $lien = "https://tp-note-ziane-anis.onrender.com/nouveau_mdp.php?token=" . $token;
+                // APP_URL : adresse du site, à définir sur Render
+                $site = getenv('APP_URL') ?: 'http://localhost:8000';
+                $lien = $site . "/nouveau_mdp.php?token=" . $token;
                 
                 $mail->isHTML(true);
                 $mail->Subject = 'Snake Online - Reinitialisation du mot de passe';
