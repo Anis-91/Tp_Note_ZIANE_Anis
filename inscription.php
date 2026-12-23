@@ -7,30 +7,32 @@ require_once __DIR__ . '/fonctions.php';
 $erreur = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    try {
-        $utilisateur = Utilisateur::creer($_POST['email'] ?? '', $_POST['mot_de_passe'] ?? '');
+    $email = strtolower(trim($_POST['email'] ?? ''));
+    $motDePasse = $_POST['mot_de_passe'] ?? '';
 
-        $email  = $utilisateur->getEmail();
-        $hache  = $utilisateur->getMotDePasseHache();
-        $creeLe = date('c');
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $erreur = "Adresse e-mail invalide.";
+    } elseif (mb_strlen($motDePasse) < 12) {
+        $erreur = "Le mot de passe doit contenir au moins 12 caractères.";
+    } else {
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM php_utilisateurs WHERE email = :email");
+        $stmt->execute([':email' => $email]);
+        if ($stmt->fetchColumn() > 0) {
+            $erreur = "Cette adresse e-mail est déjà utilisée.";
+        } else {
+            $hache = Utilisateur::hacherMotDePasse($motDePasse);
+            $maintenant = date('Y-m-d H:i:s');
 
-        $sql = "INSERT INTO php_utilisateurs (email, mot_de_passe_hache, cree_le)
-                VALUES (:email, :hache, :cree_le)";
-        $requete = $pdo->prepare($sql);
+            $insert = $pdo->prepare("INSERT INTO php_utilisateurs (email, mot_de_passe_hache, cree_le) VALUES (:email, :hache, :cree)");
+            $insert->execute([
+                ':email' => $email,
+                ':hache' => $hache,
+                ':cree'  => $maintenant
+            ]);
 
-        $requete->bindParam(':email',   $email,  PDO::PARAM_STR);
-        $requete->bindParam(':hache',   $hache,  PDO::PARAM_STR);
-        $requete->bindParam(':cree_le', $creeLe, PDO::PARAM_STR);
-        $requete->execute();
-
-        header('Location: connexion.php?inscrit=1');
-        exit;
-
-    } catch (InvalidArgumentException $e) {
-        $erreur = $e->getMessage();
-    } catch (PDOException $e) {
-        error_log('Inscription : ' . $e->getMessage());
-        $erreur = "Cette adresse est peut-être déjà utilisée.";
+            header('Location: connexion.php?inscrit=1');
+            exit;
+        }
     }
 }
 ?>
